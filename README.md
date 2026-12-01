@@ -11,5 +11,3 @@ Self-hosted, open-source Telegram bot for tracking personal spending
    - Local: `pip install -r requirements.txt` then `python -m bot`
    - Docker: `docker compose up -d`
 
-## License
-MIT
