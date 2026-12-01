@@ -1,0 +1,16 @@
+aiogram>=3.0
+pydantic-settings
+sqlalchemy>=2.0
+alembic
+python-dotenv
+apscheduler
+openpyxl
+# Optional features (uncomment when you need them)
+# psycopg2-binary
+# gspread
+# pyzbar
+# opencv-python-headless
+# rapidocr-onnxruntime
+# faster-whisper
+# streamlit
+# plotly

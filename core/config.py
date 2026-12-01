@@ -1,0 +1,23 @@
+"""Reads settings from the .env file."""
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    bot_token: str
+    allowed_user_ids: str = ""
+    timezone: str = "Asia/Bangkok"
+    currency: str = "THB"
+    database_url: str = "sqlite:///data/finance.db"
+    ocr_enabled: bool = False
+    voice_enabled: bool = False
+    whisper_model: str = "small"
+    sheets_enabled: bool = False
+
+    @property
+    def allowed_ids(self) -> set[int]:
+        return {int(x) for x in self.allowed_user_ids.split(",") if x.strip()}
+
+
+settings = Settings()
