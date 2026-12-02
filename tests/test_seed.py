@@ -46,12 +46,12 @@ def test_init_db_seeds_default_categories() -> None:
     assert all(c.is_active for c in cats)
 
 
-def test_every_category_has_burmese_and_english_keywords() -> None:
+def test_every_category_has_english_keywords_only() -> None:
     init_db()
     for cat in _categories():
         words = cat.keyword_list
-        assert any(w.isascii() for w in words), cat.name
-        assert any(any("\u0e00" <= ch <= "\u0e7f" for ch in w) for w in words), cat.name
+        assert words, cat.name
+        assert all(w.isascii() for w in words), cat.name
 
 
 def test_init_db_is_idempotent() -> None:

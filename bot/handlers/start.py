@@ -1,19 +1,38 @@
-"""/start and /help commands."""
+"""/start and /help commands, plus the command list used for the bot menu."""
 from aiogram import Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
 
 router = Router()
 
+COMMANDS: list[tuple[str, str]] = [
+    ("today", "Today's entries"),
+    ("undo", "Remove your last entry"),
+    ("help", "How to use the bot"),
+]
+
+USAGE = "\n".join(
+    [
+        "👋 Send what you spent and how much, for example:",
+        "• noodle 50",
+        "• grab 120 to office",
+        "• +30000 salary  (a + means income)",
+        "",
+        "Tap ✏️ Edit or 🗑 Delete under an entry to fix it.",
+        "",
+        "Commands:",
+        *(f"/{name} — {description}" for name, description in COMMANDS),
+    ]
+)
+
 
 @router.message(CommandStart())
-async def start(message: Message):
-    await message.answer(
-        "Hi! Send me spending like: noodle 50\n"
-        "Or send a slip image or a voice message."
-    )
+async def start(message: Message) -> None:
+    """Show usage examples and the commands."""
+    await message.answer(USAGE)
 
 
 @router.message(Command("help"))
-async def help_cmd(message: Message):
-    await message.answer("Commands: /today /week /month /cash /export /undo")
+async def help_cmd(message: Message) -> None:
+    """Show usage examples and the commands."""
+    await message.answer(USAGE)

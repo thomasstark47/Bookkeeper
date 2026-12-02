@@ -10,56 +10,49 @@ DEFAULT_CATEGORIES: list[dict[str, str]] = [
         "name": "Food",
         "emoji": "🍜",
         "type": "expense",
-        "keywords": "food,noodle,rice,coffee,tea,lunch,dinner,breakfast,snack,meal,"
-        "အစားအစာ,ထမင်း,ခေါက်ဆွဲ,ကော်ဖီ,လက်ဖက်ရည်,မုန့်,နံနက်စာ,နေ့လယ်စာ,ညစာ",
+        "keywords": "food,noodle,rice,coffee,tea,lunch,dinner,breakfast,snack,meal",
     },
     {
         "name": "Transport",
         "emoji": "🚗",
         "type": "expense",
-        "keywords": "taxi,grab,bus,bts,mrt,train,fuel,gas,petrol,parking,toll,motorbike,"
-        "တက္ကစီ,ဘတ်စ်ကား,ရထား,ဓာတ်ဆီ,ကားပါကင်,ကားခ,ဆိုင်ကယ်",
+        "keywords": "taxi,grab,bus,bts,mrt,train,fuel,gas,petrol,parking,toll,motorbike",
     },
     {
         "name": "Shopping",
         "emoji": "🛍",
         "type": "expense",
-        "keywords": "shopping,clothes,shoes,shirt,lazada,shopee,7-eleven,supermarket,"
-        "ဈေးဝယ်,အဝတ်အစား,ဖိနပ်,အင်္ကျီ,ဈေး,စူပါမားကတ်",
+        "keywords": "shopping,clothes,shoes,shirt,lazada,shopee,7-eleven,supermarket",
     },
     {
         "name": "Bills",
         "emoji": "🧾",
         "type": "expense",
-        "keywords": "bill,rent,electricity,water,internet,phone,wifi,insurance,"
-        "အိမ်လခ,မီးဖိုး,ရေဖိုး,အင်တာနက်,ဖုန်းဘေလ်,ဘေလ်,အာမခံ",
+        "keywords": "bill,rent,electricity,water,internet,phone,wifi,insurance",
     },
     {
         "name": "Health",
         "emoji": "💊",
         "type": "expense",
-        "keywords": "health,doctor,hospital,clinic,medicine,pharmacy,dentist,gym,"
-        "ဆရာဝန်,ဆေးရုံ,ဆေးခန်း,ဆေး,ဆေးဆိုင်,သွားဆရာဝန်",
+        "keywords": "health,doctor,hospital,clinic,medicine,pharmacy,dentist,gym",
     },
     {
         "name": "Entertainment",
         "emoji": "🎬",
         "type": "expense",
-        "keywords": "movie,cinema,netflix,spotify,game,concert,party,bar,beer,"
-        "ရုပ်ရှင်,ဂိမ်း,ဖျော်ဖြေပွဲ,ပါတီ,ဘီယာ,အပျော်ခရီး",
+        "keywords": "movie,cinema,netflix,spotify,game,concert,party,bar,beer",
     },
     {
         "name": "Other",
         "emoji": "📦",
         "type": "expense",
-        "keywords": "other,misc,အခြား,အထွေထွေ",
+        "keywords": "other,misc",
     },
     {
         "name": "Income",
         "emoji": "💰",
         "type": "income",
-        "keywords": "salary,income,bonus,refund,interest,dividend,freelance,"
-        "လစာ,ဝင်ငွေ,ဘောနပ်စ်,ငွေပြန်အမ်း,အတိုး,အမြတ်ဝေစု",
+        "keywords": "salary,income,bonus,refund,interest,dividend,freelance",
     },
 ]
 
