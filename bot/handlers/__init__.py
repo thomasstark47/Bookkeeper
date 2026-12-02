@@ -1,5 +1,13 @@
 """Collects all routers. Order matters: commands first, plain text last."""
-from bot.handlers import start, reports, cash, callbacks, photo_entry, voice_entry, text_entry
+from bot.handlers import (
+    callbacks,
+    cash,
+    photo_entry,
+    reports,
+    start,
+    text_entry,
+    voice_entry,
+)
 
 routers = [
     start.router,

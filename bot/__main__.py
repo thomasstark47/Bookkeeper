@@ -2,8 +2,8 @@
 import asyncio
 import logging
 
-from bot.loader import bot, dp
 from bot.handlers import routers
+from bot.loader import bot, dp
 from bot.middlewares.auth import AuthMiddleware
 
 

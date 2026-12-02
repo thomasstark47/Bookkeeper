@@ -1,0 +1,105 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest ruff
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Unit tests (pytest)
+        run: python -m pytest -v
+
+  docker:
+    name: Docker build and smoke test
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Create CI .env
+        run: |
+          cp .env.example .env
+          sed -i 's|^BOT_TOKEN=.*|BOT_TOKEN=123456:ci-dummy-token|' .env
+      - name: Build images
+        run: docker compose build
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait db
+      - name: Smoke test (database connection)
+        run: |
+          if [ -f core/models.py ] && [ -f core/seed.py ] && grep -q "def init_db" core/seed.py; then
+            docker compose run --rm bot python -c "
+          from sqlalchemy import text
+          from core.db import engine
+          from core.seed import init_db
+          init_db()
+          with engine.connect() as c:
+              n = c.execute(text('SELECT COUNT(*) FROM categories')).scalar()
+          assert n > 0, 'categories table is empty'
+          print(f'DB OK: {n} categories')
+          "
+          else
+            docker compose run --rm bot python -c "
+          from sqlalchemy import text
+          from core.db import engine
+          with engine.connect() as c:
+              assert c.execute(text('SELECT 1')).scalar() == 1
+          print('DB OK: SELECT 1')
+          "
+          fi
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
+
+  promote:
+    name: Promote develop to main
+    needs: [test, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fast-forward main to this commit
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            echo "::error::main has commits that are not in develop. Merge main into develop first."
+            exit 1
+          fi
+          git push origin HEAD:main
+          echo "main is now at $(git rev-parse --short HEAD)"
