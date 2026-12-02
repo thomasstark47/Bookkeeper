@@ -48,7 +48,7 @@ class User(Base):
 
 
 class Category(Base):
-    """An expense or income category with Thai and English matching keywords."""
+    """An expense or income category with Burmese and English matching keywords."""
 
     __tablename__ = "categories"
     __table_args__ = (

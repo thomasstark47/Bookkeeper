@@ -1,4 +1,6 @@
 """Reads settings from the .env file."""
+from zoneinfo import ZoneInfo
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +20,11 @@ class Settings(BaseSettings):
     @property
     def allowed_ids(self) -> set[int]:
         return {int(x) for x in self.allowed_user_ids.split(",") if x.strip()}
+
+    @property
+    def tz(self) -> ZoneInfo:
+        """Return the configured local timezone as a ZoneInfo."""
+        return ZoneInfo(self.timezone)
 
 
 settings = Settings()
