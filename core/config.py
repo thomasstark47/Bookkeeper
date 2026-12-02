@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     allowed_user_ids: str = ""
     timezone: str = "Asia/Bangkok"
     currency: str = "THB"
-    database_url: str = "sqlite:///data/finance.db"
+    database_url: str = "postgresql+psycopg://finance:password@localhost:5432/finance"
     ocr_enabled: bool = False
     voice_enabled: bool = False
     whisper_model: str = "small"
