@@ -5,6 +5,7 @@ alembic
 python-dotenv
 apscheduler
 openpyxl
+psycopg[binary]
 # Optional features (uncomment when you need them)
 # psycopg2-binary
 # gspread
