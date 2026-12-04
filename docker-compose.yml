@@ -22,6 +22,8 @@ services:
     environment:
       # Inside Docker the database host is "db", not localhost.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-finance}:${POSTGRES_PASSWORD:-finance}@db:5432/${POSTGRES_DB:-finance}
+      # Keep slip images in the mounted ./data volume, whatever .env says.
+      SLIPS_DIR: /app/data/slips
     volumes:
       - ./data:/app/data
     depends_on:

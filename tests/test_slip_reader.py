@@ -1,54 +1,15 @@
-"""Tests for bot.services.slip_reader.decode_qr, using QR images generated in memory."""
-import io
+"""Tests for bot.services.slip_reader decode_qr and run_ocr, using images generated in memory."""
 from collections.abc import Callable
 from pathlib import Path
 
 import cv2
 import numpy as np
 import pytest
-import qrcode
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 from bot.services import slip_reader
 from bot.services.slip_reader import decode_qr, extract_slip_fields, run_ocr
-
-# A made-up payload shaped like a Thai slip verification QR (not a real transaction).
-SLIP_PAYLOAD = "0041000600000101030040220014242082547BPM049885102TH9104ABCD"
-
-
-def qr_image(data: str, box_size: int = 10) -> Image.Image:
-    """Return an RGB image of a QR code holding ``data``."""
-    qr = qrcode.QRCode(box_size=box_size, border=4)
-    qr.add_data(data)
-    qr.make(fit=True)
-    return qr.make_image(fill_color="black", back_color="white").convert("RGB")
-
-
-def to_bytes(image: Image.Image, fmt: str = "PNG") -> bytes:
-    """Encode a Pillow image as ``fmt`` bytes."""
-    buffer = io.BytesIO()
-    image.save(buffer, format=fmt)
-    return buffer.getvalue()
-
-
-def slip_canvas(qr: Image.Image | None) -> Image.Image:
-    """Return a large white phone-sized "slip" with text, and ``qr`` in the bottom right."""
-    canvas = Image.new("RGB", (1080, 1920), "white")
-    draw = ImageDraw.Draw(canvas)
-    lines = [
-        "Transfer successful",
-        "04 Dec 2026  12:30",
-        "From  MR SOMCHAI J.   xxx-x-x1234-x",
-        "To    NOODLE SHOP     xxx-x-x5678-x",
-        "Amount  50.00 THB",
-        "Fee     0.00 THB",
-        "Ref  2026120412300000123",
-    ]
-    for i, line in enumerate(lines):
-        draw.text((80, 200 + i * 90), line, fill="black")
-    if qr is not None:
-        canvas.paste(qr, (canvas.width - qr.width - 80, canvas.height - qr.height - 120))
-    return canvas
+from tests.slip_images import SLIP_PAYLOAD, qr_image, slip_canvas, text_image, to_bytes
 
 
 def test_decodes_qr_alone() -> None:
@@ -145,16 +106,6 @@ def test_detector_error_moves_to_next_candidate(monkeypatch: pytest.MonkeyPatch)
 
 FIXTURE_SLIPS = Path(__file__).parent / "fixtures" / "slips"
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
-
-
-def text_image(lines: list[str]) -> Image.Image:
-    """Return a white image with ``lines`` drawn in a large font, one per row."""
-    image = Image.new("RGB", (900, 110 * len(lines) + 40), "white")
-    draw = ImageDraw.Draw(image)
-    font = ImageFont.load_default(size=40)
-    for i, line in enumerate(lines):
-        draw.text((30, 40 + i * 110), line, fill="black", font=font)
-    return image
 
 
 def test_run_ocr_reads_lines_top_to_bottom() -> None:
