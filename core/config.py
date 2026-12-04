@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     currency: str = "THB"
     database_url: str = "postgresql+psycopg://finance:password@localhost:5432/finance"
     ocr_enabled: bool = False
+    slips_dir: str = "data/slips"
     voice_enabled: bool = False
     whisper_model: str = "small"
     sheets_enabled: bool = False
