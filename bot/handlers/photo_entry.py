@@ -1,10 +1,11 @@
 """Bank slip photos and image files become expenses; asks for the amount when it can't be read."""
 import asyncio
+import logging
 from datetime import UTC, datetime
 from decimal import Decimal
 
 from aiogram import Bot, F, Router
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Document, InlineKeyboardMarkup, Message, PhotoSize
 from sqlalchemy.exc import IntegrityError
@@ -19,6 +20,7 @@ from bot.states.slip import SlipAmount
 from core.models import Transaction, User
 
 router = Router()
+logger = logging.getLogger(__name__)
 
 IMAGE_TYPES = {"image/jpeg", "image/png"}
 
@@ -28,6 +30,7 @@ ASK_AMOUNT = "🤔 I couldn't read the amount, please type it (e.g. 1250)"
 AMOUNT_AGAIN = "🤔 Please type just the amount, e.g. 1250"
 NOT_AN_IMAGE = "😕 I couldn't open that image. Please send a photo of the slip."
 DOWNLOAD_FAILED = "😕 I couldn't download that file. Telegram lets bots download up to 20 MB."
+SOMETHING_WRONG = "😕 Something went wrong while reading the slip, please try again."
 
 
 def _possible_duplicate_line(tx: Transaction | None) -> str:
@@ -55,8 +58,28 @@ async def _handle_slip(
     user: User,
     state: FSMContext,
 ) -> None:
-    """Download the image, process it, and edit the "Reading slip…" message with the result."""
+    """Show "Reading slip…", then edit it with the result, or with an error if anything fails."""
     status = await message.answer(READING)
+    try:
+        await _read_slip(message, status, file, session, user, state)
+    except Exception:
+        logger.exception("Reading a slip failed for user id=%s", user.id)
+        session.rollback()  # a failed query leaves the session unusable until rolled back
+        try:
+            await status.edit_text(SOMETHING_WRONG)
+        except TelegramAPIError:
+            logger.warning("Could not show the slip error message", exc_info=True)
+
+
+async def _read_slip(
+    message: Message,
+    status: Message,
+    file: PhotoSize | Document,
+    session: Session,
+    user: User,
+    state: FSMContext,
+) -> None:
+    """Download the image, process it, and edit ``status`` with the result."""
     try:
         image_bytes = await _download(message.bot, file)
     except TelegramBadRequest:

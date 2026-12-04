@@ -1,6 +1,7 @@
 """Tests for bot.handlers.photo_entry, with mocked Telegram objects and the in-memory SQLite database."""
 import asyncio
 import io
+import logging
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -14,6 +15,8 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.base import StorageKey
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Document, Message, PhotoSize
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from bot.handlers import photo_entry, routers, text_entry
@@ -123,6 +126,11 @@ def fake_process(monkeypatch: pytest.MonkeyPatch) -> Callable[[SlipResult | Exce
         return fake
 
     return install
+
+
+async def run_inline(func: Callable, /, *args: Any, **kwargs: Any) -> Any:
+    """Replaces asyncio.to_thread: the in-memory test database exists only in this thread."""
+    return func(*args, **kwargs)
 
 
 def status_edit(message: MagicMock) -> tuple[str, Any]:
@@ -270,6 +278,53 @@ def test_download_failure(
     assert fake.calls == []
 
 
+def test_unexpected_error_is_reported_and_session_recovers(
+    session: Session,
+    user: User,
+    state: FSMContext,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def broken_query(session: Session, *args: Any) -> SlipResult:
+        # Like a database missing a new column: the query fails mid-transaction.
+        session.execute(text("SELECT no_such_column FROM transactions"))
+        raise AssertionError("unreachable")
+
+    monkeypatch.setattr(asyncio, "to_thread", run_inline)
+    monkeypatch.setattr(slips, "process_slip", broken_query)
+    message = make_message()
+
+    with caplog.at_level(logging.ERROR, logger=photo_entry.__name__):
+        run(photo_entry.photo_entry(message, session, user, state))
+
+    assert status_edit(message) == (photo_entry.SOMETHING_WRONG, None)
+    assert "Reading a slip failed" in caplog.text
+    assert isinstance(caplog.records[-1].exc_info[1], SQLAlchemyError)
+    assert await_state(state) is None
+    # The session was rolled back, so the next update can use it.
+    assert transactions.last_for_user(session, user) is None
+
+
+def test_error_message_that_cannot_be_shown_is_only_logged(
+    session: Session,
+    user: User,
+    state: FSMContext,
+    fake_process: Callable,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fake_process(RuntimeError("boom"))
+    message = make_message()
+    message.status.edit_text.side_effect = TelegramBadRequest(
+        method=MagicMock(), message="message to edit not found"
+    )
+
+    with caplog.at_level(logging.WARNING, logger=photo_entry.__name__):
+        run(photo_entry.photo_entry(message, session, user, state))
+
+    assert "Reading a slip failed" in caplog.text
+    assert "Could not show the slip error message" in caplog.text
+
+
 # --- typing the amount -----------------------------------------------------
 
 
@@ -377,11 +432,7 @@ def test_photo_then_typed_amount_end_to_end(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def inline(func: Callable, /, *args: Any, **kwargs: Any) -> Any:
-        # The in-memory test database exists only in this thread.
-        return func(*args, **kwargs)
-
-    monkeypatch.setattr(asyncio, "to_thread", inline)
+    monkeypatch.setattr(asyncio, "to_thread", run_inline)
     monkeypatch.setattr(settings, "slips_dir", str(tmp_path))
     monkeypatch.setattr(settings, "ocr_enabled", True)
     monkeypatch.setattr(slip_reader, "run_ocr", lambda image_bytes: ["To", "NOODLE SHOP"])

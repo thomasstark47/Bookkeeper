@@ -146,25 +146,29 @@ _TH_MONTH_ALT = "|".join(
     for key in sorted(_TH_MONTH_BY_KEY, key=len, reverse=True)
 )
 _EN_MONTH_ALT = "|".join(_EN_MONTHS)
-_YEAR = r"(?P<year>\d{4}|\d{2})(?!\d)"
+# A four-digit year must look like one (19xx, 20xx, or Buddhist-era 25xx). OCR often
+# drops the space before the time ("03Dec202617:40:41"), so a time may follow it directly.
+_YEAR4 = r"(?:19|20|25)\d{2}(?:(?=\d{1,2}:\d{2})|(?![\d/]))"
+_YEAR = rf"(?P<year>{_YEAR4}|\d{{2}}(?![\d/]))"
 
-# "04 Dec 2026", "4-December-26", "04Dec2026"
+# "04 Dec 2026", "4-December-26", "04Dec2026", "03Dec202617:40:41"
 _DATE_EN_DAY_FIRST = re.compile(
     rf"(?<!\d)(?P<day>\d{{1,2}})[\s\-]*(?P<month>{_EN_MONTH_ALT})[a-z]*\.?[\s\-,]*{_YEAR}",
     re.IGNORECASE,
 )
 # "Dec 4, 2026"
 _DATE_EN_MONTH_FIRST = re.compile(
-    rf"(?<![a-z])(?P<month>{_EN_MONTH_ALT})[a-z]*\.?\s*(?P<day>\d{{1,2}}),?\s*(?P<year>\d{{4}})(?!\d)",
+    rf"(?<![a-z])(?P<month>{_EN_MONTH_ALT})[a-z]*\.?\s*(?P<day>\d{{1,2}}),?\s*(?P<year>{_YEAR4})",
     re.IGNORECASE,
 )
 # "4 ธ.ค. 69", "04 ธ.ค. 2569"
 _DATE_TH = re.compile(rf"(?<!\d)(?P<day>\d{{1,2}})\s*(?P<month>{_TH_MONTH_ALT})\s*{_YEAR}")
 # "04/12/2026", "04-12-2569" (day first)
-_DATE_NUMERIC = re.compile(
-    r"(?<![\d/])(?P<day>\d{1,2})[/-](?P<month>\d{1,2})[/-](?P<year>\d{4}|\d{2})(?![\d/])"
-)
-_TIME = re.compile(r"(?<!\d)(?P<h>[01]?\d|2[0-3]):(?P<m>[0-5]\d)(?::(?P<s>[0-5]\d))?(?!\d)")
+_DATE_NUMERIC = re.compile(rf"(?<![\d/])(?P<day>\d{{1,2}})[/-](?P<month>\d{{1,2}})[/-]{_YEAR}")
+_TIME_BODY = r"(?P<h>[01]?\d|2[0-3]):(?P<m>[0-5]\d)(?::(?P<s>[0-5]\d))?(?!\d)"
+_TIME = re.compile(rf"(?<!\d){_TIME_BODY}")
+# A time right after the date, even with no space between them.
+_TIME_AFTER_DATE = re.compile(rf"[\s,\-]*(?:at\s*)?{_TIME_BODY}", re.IGNORECASE)
 
 # "To", "ไปยัง" or "ถึง" at the start of a line, optionally followed by the receiver.
 _RECEIVER_LABEL = re.compile(r"^(?:to(?![a-z])|ไปยัง|ถึง)\s*[:：]?\s*(?P<rest>.*)$", re.IGNORECASE)
@@ -249,7 +253,11 @@ def _find_datetime(lines: list[str]) -> datetime | None:
         if found is None:
             continue
         m, year, month, day = found
-        time = _TIME.search(line, m.end()) or _TIME.search(line)
+        time = (
+            _TIME_AFTER_DATE.match(line, m.end())
+            or _TIME.search(line, m.end())
+            or _TIME.search(line)
+        )
         for j in (i + 1, i - 1):
             if time is None and 0 <= j < len(lines) and _match_date(lines[j]) is None:
                 time = _TIME.search(lines[j])

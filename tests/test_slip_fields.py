@@ -48,6 +48,28 @@ ENGLISH_SLIP = [
     "350.00 THB",
 ]
 
+# RapidOCR output for a Krungsri slip (names and numbers changed): spaces dropped,
+# the date glued to the time, and no "To" label.
+KRUNGSRI_SLIP = [
+    "Fund TransferSuccessful",
+    "krungsri",
+    "03Dec202617:40:41",
+    "MUFG",
+    "SOMCHAIJAIDEE",
+    "XXX-1-12345-X",
+    "品",
+    "NOODLESHOP",
+    "XXX-XXX-6789",
+    "Amount",
+    "20.00THB",
+    "Fee",
+    "0.00THB",
+    "Ref No.",
+    "KSA00000001234567890",
+    "ScanFor",
+    "Verification",
+]
+
 NO_AMOUNT_SLIP = [
     "Transfer successful",
     "04/12/2569 08:00",
@@ -73,6 +95,14 @@ def test_english_slip() -> None:
         receiver="NOODLE SHOP",
         raw_text="\n".join(ENGLISH_SLIP),
     )
+
+
+def test_krungsri_slip_with_glued_ocr_text() -> None:
+    fields = extract_slip_fields(KRUNGSRI_SLIP)
+
+    assert fields.amount == Decimal("20.00")
+    assert fields.occurred_at == local(2026, 12, 3, 17, 40, 41)
+    assert fields.receiver is None
 
 
 @pytest.mark.parametrize(
@@ -139,6 +169,12 @@ def test_reference_and_account_numbers_are_not_amounts() -> None:
         ("04Dec2026 12:30:59", local(2026, 12, 4, 12, 30, 59)),
         ("Dec 4, 2026 12:30", local(2026, 12, 4, 12, 30)),
         ("12:30 04/12/2026", local(2026, 12, 4, 12, 30)),
+        # OCR often drops the space between the date and the time.
+        ("03Dec202617:40:41", local(2026, 12, 3, 17, 40, 41)),
+        ("04/12/202612:30", local(2026, 12, 4, 12, 30)),
+        ("04/12/256912:30", local(2026, 12, 4, 12, 30)),
+        ("Dec 4, 202612:30", local(2026, 12, 4, 12, 30)),
+        ("4 ธ.ค. 256912:30 น.", local(2026, 12, 4, 12, 30)),
     ],
 )
 def test_date_formats(line: str, expected: datetime) -> None:
@@ -156,6 +192,11 @@ def test_date_without_time_is_midnight() -> None:
 
 def test_impossible_date_is_none() -> None:
     assert extract_slip_fields(["31/02/2026 10:00"]).occurred_at is None
+
+
+@pytest.mark.parametrize("line", ["Dec202617:40:41", "Dec 20 2617", "04/12/3026"])
+def test_implausible_year_is_not_a_date(line: str) -> None:
+    assert extract_slip_fields([line]).occurred_at is None
 
 
 @pytest.mark.parametrize(
