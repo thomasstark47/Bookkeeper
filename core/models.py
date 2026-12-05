@@ -98,6 +98,8 @@ class Transaction(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2, asdecimal=True), nullable=False)
     description: Mapped[str] = mapped_column(String(200), nullable=False)
     note: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    # Who was paid, as read from a bank slip.
+    receiver: Mapped[str | None] = mapped_column(String(200), nullable=True)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # Local spending date in settings.timezone; reports group by this.
     date: Mapped[date_type] = mapped_column(Date, nullable=False, index=True)

@@ -45,16 +45,28 @@ def _category_label(category: Category | None) -> str:
 def confirmation(tx: Transaction) -> str:
     """Return the saved-entry message, e.g. "✅ Noodle — 50 THB · 🍜 Food · Cash".
 
-    A note, when present, goes on a second line.
+    A slip's receiver follows the payment method ("· Bank → NOODLE SHOP")
+    unless it is already the description. A note, when present, goes on a
+    second line.
     """
     payment = PAYMENT_LABELS.get(tx.payment_method, tx.payment_method.title())
     line = (
         f"✅ {_capitalize(tx.description)} — {money(tx.amount)} {settings.currency}"
         f" · {_category_label(tx.category)} · {payment}"
     )
+    if tx.receiver and tx.receiver.casefold() != tx.description.casefold():
+        line += f" → {tx.receiver}"
     if tx.note:
         line += f"\n📝 {tx.note}"
     return line
+
+
+def brief(tx: Transaction) -> str:
+    """Return a one-line reference to a transaction, e.g. "Noodle — 350 THB on 4 Dec"."""
+    return (
+        f"{_capitalize(tx.description)} — {money(tx.amount)} {settings.currency}"
+        f" on {tx.date.day} {tx.date:%b}"
+    )
 
 
 def day_summary(transactions: Iterable[Transaction], title: str) -> str:

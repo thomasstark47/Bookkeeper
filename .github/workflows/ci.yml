@@ -26,11 +26,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements*.txt
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest ruff
+          pip install -r requirements-dev.txt
       - name: Lint (ruff)
         run: ruff check .
       - name: Unit tests (pytest)
@@ -75,6 +75,27 @@ jobs:
           print('DB OK: SELECT 1')
           "
           fi
+      - name: Smoke test (slip QR and OCR)
+        run: |
+          docker compose run --rm bot python -c "
+          from pathlib import Path
+          import cv2
+          from bot.services.slip_reader import decode_qr, run_ocr
+          from core.config import settings
+          slips_dir = Path(settings.slips_dir).resolve()
+          assert slips_dir.is_relative_to('/app/data'), f'SLIPS_DIR {slips_dir} is outside the ./data volume'
+          qr = cv2.QRCodeEncoder.create().encode('bookkeeper-smoke-test')
+          qr = cv2.resize(qr, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
+          qr = cv2.copyMakeBorder(qr, 40, 40, 40, 40, cv2.BORDER_CONSTANT, value=255)
+          ok, png = cv2.imencode('.png', qr)
+          assert ok and decode_qr(png.tobytes()) == 'bookkeeper-smoke-test', 'QR not decoded'
+          canvas = cv2.copyMakeBorder(qr[:1, :1], 0, 120, 0, 600, cv2.BORDER_CONSTANT, value=255)
+          cv2.putText(canvas, 'Amount 350.00 THB', (20, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.5, 0, 3)
+          ok, png = cv2.imencode('.png', canvas)
+          lines = run_ocr(png.tobytes())
+          assert any('350.00' in line for line in lines), f'OCR read {lines!r}'
+          print(f'Slips OK: QR decoded, OCR read {lines!r}, images in {slips_dir}')
+          "
       - name: Show logs on failure
         if: failure()
         run: docker compose logs

@@ -1,5 +1,6 @@
 """Tests for bot.services.reports, using the in-memory SQLite database."""
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -7,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from bot.services import transactions
 from bot.services.parser import parse
-from bot.services.reports import confirmation, day_summary, money
+from bot.services.reports import brief, confirmation, day_summary, money
 from bot.services.users import get_or_create_user
 from core.db import Base, SessionLocal, engine
 from core.models import Transaction, User
@@ -56,6 +57,39 @@ def test_money(amount: Decimal, expected: str) -> None:
 def test_confirmation(session: Session, user: User) -> None:
     tx = _add(session, user, "noodle 50")
     assert confirmation(tx) == "✅ Noodle — 50 THB · 🍜 Food · Cash"
+
+
+def _slip(session: Session, user: User, description: str, receiver: str | None) -> Transaction:
+    return transactions.add_from_slip(
+        session,
+        user,
+        amount=Decimal("350.00"),
+        description=description,
+        note="",
+        category_text=description,
+        occurred_at=datetime(2026, 12, 4, 5, 30, tzinfo=UTC),
+        receiver=receiver,
+        slip_ref=None,
+        image_path=None,
+        raw_text="",
+    )
+
+
+def test_confirmation_shows_bank_and_receiver(session: Session, user: User) -> None:
+    tx = _slip(session, user, "lunch", "NOODLE SHOP")
+    assert confirmation(tx) == "✅ Lunch — 350 THB · 🍜 Food · Bank → NOODLE SHOP"
+
+
+@pytest.mark.parametrize("receiver", [None, "", "noodle shop"])
+def test_confirmation_without_extra_receiver(
+    session: Session, user: User, receiver: str | None
+) -> None:
+    tx = _slip(session, user, "NOODLE SHOP", receiver)
+    assert confirmation(tx) == "✅ NOODLE SHOP — 350 THB · 🍜 Food · Bank"
+
+
+def test_brief(session: Session, user: User) -> None:
+    assert brief(_slip(session, user, "lunch", None)) == "Lunch — 350 THB on 4 Dec"
 
 
 def test_confirmation_with_note_on_second_line(session: Session, user: User) -> None:

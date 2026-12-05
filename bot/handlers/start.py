@@ -17,6 +17,7 @@ USAGE = "\n".join(
         "• noodle 50",
         "• grab 120 to office",
         "• +30000 salary  (a + means income)",
+        "• or send a photo of a bank slip",
         "",
         "Tap ✏️ Edit or 🗑 Delete under an entry to fix it.",
         "",
