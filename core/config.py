@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ocr_enabled: bool = False
     slips_dir: str = "data/slips"
     voice_enabled: bool = False
-    whisper_model: str = "small"
+    whisper_model: str = "small.en"
     whisper_language: Literal["auto", "en", "th", "my"] = "auto"
     whisper_compute_type: str = "int8"
     models_dir: str = "data/models"

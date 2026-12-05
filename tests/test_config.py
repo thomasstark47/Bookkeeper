@@ -13,7 +13,7 @@ def _settings(**overrides: object) -> Settings:
 def test_voice_defaults() -> None:
     s = _settings()
     assert s.voice_enabled is False
-    assert s.whisper_model == "small"
+    assert s.whisper_model == "small.en"
     assert s.whisper_language == "auto"
     assert s.whisper_compute_type == "int8"
     assert s.models_dir == "data/models"

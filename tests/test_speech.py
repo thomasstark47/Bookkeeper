@@ -64,7 +64,10 @@ def test_transcribe_returns_empty_text_for_silence(fake_model: FakeModel) -> Non
     assert speech.transcribe(b"ogg") == ""
 
 
-def test_transcribe_passes_decoded_audio_and_options(fake_model: FakeModel) -> None:
+def test_transcribe_passes_decoded_audio_and_options(
+    fake_model: FakeModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "whisper_language", "en")
     speech.transcribe(b"ogg")
     [(audio, kwargs)] = fake_model.calls
     assert audio == ("decoded", b"ogg")
@@ -74,6 +77,18 @@ def test_transcribe_passes_decoded_audio_and_options(fake_model: FakeModel) -> N
         "vad_filter": True,
         "initial_prompt": "noodle 50, coffee 45, grab 120 to office, rent 2500",
     }
+
+
+@pytest.mark.parametrize(
+    ("setting", "language"), [("auto", None), ("en", "en"), ("th", "th"), ("my", "my")]
+)
+def test_transcribe_language_follows_setting(
+    fake_model: FakeModel, monkeypatch: pytest.MonkeyPatch, setting: str, language: str | None
+) -> None:
+    """With "auto" Whisper detects the language; any other value is passed on as is."""
+    monkeypatch.setattr(settings, "whisper_language", setting)
+    speech.transcribe(b"ogg")
+    assert fake_model.calls[0][1]["language"] == language
 
 
 def test_transcribe_async_runs_in_a_thread(

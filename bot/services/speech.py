@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     import numpy as np
     from faster_whisper import WhisperModel
 
-LANGUAGE = "en"
 BEAM_SIZE = 5
 # Example entries written with digits nudge Whisper to write "50" rather than "fifty".
 INITIAL_PROMPT = "noodle 50, coffee 45, grab 120 to office, rent 2500"
@@ -44,8 +43,16 @@ def _decode(audio_bytes: bytes) -> np.ndarray:
     return decode_audio(io.BytesIO(audio_bytes))
 
 
+def _language() -> str | None:
+    """settings.whisper_language for Whisper: a language code, or None to detect it ("auto").
+
+    English-only models (``*.en``) always transcribe English, whatever this says.
+    """
+    return None if settings.whisper_language == "auto" else settings.whisper_language
+
+
 def transcribe(audio_bytes: bytes) -> str:
-    """Return the English text spoken in ``audio_bytes``, or "" when nothing is heard.
+    """Return the text spoken in ``audio_bytes``, or "" when nothing is heard.
 
     This blocks for a second or more, so async callers should use
     ``transcribe_async``. Raises if the bytes are not audio.
@@ -53,7 +60,7 @@ def transcribe(audio_bytes: bytes) -> str:
     audio = _decode(audio_bytes)
     segments, _info = _model().transcribe(
         audio,
-        language=LANGUAGE,
+        language=_language(),
         beam_size=BEAM_SIZE,
         vad_filter=True,
         initial_prompt=INITIAL_PROMPT,
