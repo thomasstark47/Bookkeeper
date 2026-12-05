@@ -9,9 +9,12 @@ psycopg[binary]
 # Slip input (QR decoding + OCR)
 opencv-python-headless
 rapidocr-onnxruntime
+# Voice input (speech to text)
+faster-whisper
+# faster-whisper 1.2.1 passes metadata_errors to av.open, which PyAV 19 removed
+av<19
 # Optional features (uncomment when you need them)
 # psycopg2-binary
 # gspread
-# faster-whisper
 # streamlit
 # plotly

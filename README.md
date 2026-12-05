@@ -31,3 +31,39 @@ caption such as `lunch`. The bot reads the slip and saves it as a bank expense.
   slip images are never committed. To test OCR on real slips, put them in
   `tests/fixtures/slips/` (also git-ignored) and run `python -m pytest -s
   tests/test_slip_reader.py`.
+
+## Voice input
+
+Send a voice message (or an audio file) such as “noodle fifty” or “grab one
+hundred twenty to office”. The bot replies with what it heard and saves it as a
+cash expense, just like typing `noodle 50`. Spoken numbers, including decimals
+(“coffee forty five point five”), are turned into digits.
+
+- **`VOICE_ENABLED`:** `true` turns voice input on. `false` (the default)
+  answers voice messages with a note that voice is off. faster-whisper is
+  installed either way; the flag only decides whether it runs.
+- **`MAX_VOICE_SECONDS`:** longer messages (default 30 seconds) are
+  politely refused before they are downloaded.
+- **Model size (`WHISPER_MODEL`):** speech is recognised in English. The
+  English-only models are the best fit. Rough figures on a modern CPU with
+  `WHISPER_COMPUTE_TYPE=int8`:
+
+  | Model | Download | RAM in use | 5-second message |
+  | --- | --- | --- | --- |
+  | `base.en` | ~145 MB | ~300 MB | under 1 s |
+  | `small.en` | ~480 MB | ~600 MB | 1–3 s |
+  | `medium.en` | ~1.5 GB | ~1.5 GB | 5–10 s |
+
+  `small.en` is a good balance for a home server; use `base.en` on a
+  Raspberry Pi or small VPS. Set it with `WHISPER_MODEL=small.en`.
+- **Model download:** the model is downloaded once, on the first voice
+  message, into `data/models/` (`MODELS_DIR`), so that first reply is slow.
+  With Docker Compose it is always kept in the mounted `./data` folder and
+  survives rebuilds.
+- **Privacy:** audio is transcribed on your own machine; nothing is sent to an
+  outside service. Voice messages are processed in memory and never saved;
+  only the transcribed text is kept with the expense.
+- **Testing with your own recordings:** put them in `tests/fixtures/voice/`
+  (git-ignored), optionally with a same-named `.txt` holding the expected
+  entry (e.g. `noodle 50`), set `VOICE_ENABLED=true`, and run
+  `python -m pytest -s tests/test_speech.py`.

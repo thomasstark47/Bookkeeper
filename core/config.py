@@ -1,6 +1,8 @@
 """Reads settings from the .env file."""
+from typing import Literal
 from zoneinfo import ZoneInfo
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +18,10 @@ class Settings(BaseSettings):
     slips_dir: str = "data/slips"
     voice_enabled: bool = False
     whisper_model: str = "small"
+    whisper_language: Literal["auto", "en", "th", "my"] = "auto"
+    whisper_compute_type: str = "int8"
+    models_dir: str = "data/models"
+    max_voice_seconds: int = Field(default=30, gt=0)
     sheets_enabled: bool = False
 
     @property
